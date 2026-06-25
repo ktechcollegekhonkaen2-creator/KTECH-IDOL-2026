@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KTECH IDOL 2026 - ระบบโหวตออนไลน์เรียลไทม์</title>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #0c2340;
+            --secondary-color: #1d70b8;
+            --accent-color: #d4af37;
+            --danger-color: #df2020;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-color); line-height: 1.6; }
+        header { background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); color: white; text-align: center; padding: 2rem 1rem; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        header h1 { font-size: 2.5rem; letter-spacing: 2px; color: var(--accent-color); text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        header p { margin-top: 0.5rem; font-size: 1.1rem; opacity: 0.9; }
+        
+        nav { display: flex; justify-content: center; background-color: #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 2rem; position: sticky; top: 0; z-index: 100; }
+        nav button { background: none; border: none; padding: 1rem 2rem; font-size: 1rem; font-weight: bold; color: #666; cursor: pointer; border-bottom: 4px solid transparent; transition: all 0.3s; }
+        nav button.active { color: var(--primary-color); border-bottom: 4px solid var(--accent-color); }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 1rem 3rem 1rem; }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+        .category-title { background-color: var(--primary-color); color: white; padding: 0.75rem 1.5rem; border-radius: 5px; margin: 2rem 0 1rem 0; font-size: 1.4rem; border-left: 5px solid var(--accent-color); }
+        .candidate-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        
+        .card { background-color: var(--card-bg); border-radius: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); position: relative; display: flex; flex-direction: column; cursor: pointer; border: 2px solid transparent; }
+        .card.selected { border-color: var(--secondary-color); background-color: rgba(29, 112, 184, 0.05); }
+        .card.selected::before { content: "✓ เลือกแล้ว"; position: absolute; top: 10px; right: 10px; background-color: var(--secondary-color); color: white; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: bold; z-index: 10; }
+        
+        .candidate-img-container { position: relative; width: 100%; padding-top: 100%; background-color: #ddd; }
+        .candidate-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+        .candidate-info { padding: 1.25rem; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .candidate-number { font-size: 1.5rem; font-weight: bold; color: var(--secondary-color); }
+        .candidate-name { font-size: 1.2rem; font-weight: 600; margin-bottom: 1rem; }
+        
+        .vote-btn { background-color: #e0e0e0; color: #333; border: none; padding: 0.75rem; border-radius: 5px; font-weight: bold; width: 100%; }
+        .card.selected .vote-btn { background-color: var(--secondary-color); color: white; }
+        
+        .vote-submit-box { background-color: var(--primary-color); color: white; padding: 2rem; border-radius: 10px; margin-top: 3rem; text-align: center; }
+        .voter-input { padding: 0.75rem 1rem; font-size: 1rem; width: 100%; max-width: 300px; border: none; border-radius: 5px; margin: 1rem 0; text-align: center; }
+        .submit-all-btn { background-color: var(--accent-color); color: var(--primary-color); border: none; padding: 0.75rem 2.5rem; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; }
+
+        .result-box { background: white; padding: 1.5rem; border-radius: 10px; margin-bottom: 2rem; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .result-row { margin-bottom: 1.5rem; }
+        .result-meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 0.5rem; }
+        .progress-bar-bg { background-color: #e9ecef; border-radius: 10px; height: 25px; overflow: hidden; }
+        .progress-bar-fill { background: linear-gradient(90deg, var(--secondary-color), var(--primary-color)); height: 100%; width: 0%; transition: width 0.5s ease-out; border-radius: 10px; }
+
+        .admin-login { max-width: 400px; margin: 4rem auto; background: white; padding: 2rem; border-radius: 10px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .admin-input { width: 100%; padding: 0.75rem; margin: 0.5rem 0; border: 1px solid #ccc; border-radius: 5px; }
+        .admin-panel-content { display: none; }
+        .admin-box-style { background: white; padding: 1.5rem; border-radius: 10px; margin-bottom: 2rem; border: 1px solid #ddd; }
+        .admin-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        .admin-table th, .admin-table td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #ddd; }
+        .admin-table th { background-color: var(--primary-color); color: white; }
+        .admin-table input { padding: 0.5rem; width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+        .btn-action { padding: 0.5rem 0.75rem; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-save { background-color: #28a745; color: white; }
+        .btn-danger { background-color: var(--danger-color); color: white; }
+        .admin-grid-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
+
+        @media (max-width: 768px) {
+            header h1 { font-size: 1.8rem; }
+            nav button { padding: 1rem 0.5rem; font-size: 0.85rem; }
+            .submit-all-btn { display: block; width: 100%; margin-top: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>KTECH IDOL 2026</h1>
+        <p>ระบบลงคะแนนเลือกตั้งออนไลน์แบบเรียลไทม์ผ่านคลาวด์</p>
+    </header>
+
+    <nav>
+        <button id="tab-vote" class="active" onclick="switchView('vote')">🗳️ หน้าลงคะแนน</button>
+        <button id="tab-results" onclick="switchView('results')">📊 ผลโพลล์เรียลไทม์</button>
+        <button id="tab-admin" onclick="switchView('admin')">⚙️ แผงควบคุมแอดมิน</button>
+    </nav>
+
+    <div class="container">
+        <section id="view-vote" class="view-section active">
+            <h2 style="text-align: center; margin-bottom: 1rem;">โปรดเลือกผู้สมัครให้ครบทุกหมวดหมู่ (หมวดละ 1 คน)</h2>
+            <div id="vote-container">กำลังโหลดข้อมูลผู้สมัครจากคลาวด์...</div>
+            <div class="vote-submit-box">
+                <h3>🔒 ยืนยันการลงคะแนนเสียง</h3>
+                <input type="text" id="voter-code-input" class="voter-input" placeholder="กรอกรหัสประจำตัวผู้ลงคะแนน...">
+                <br>
+                <button class="submit-all-btn" onclick="submitVotes()">ส่งคะแนนโหวตทั้งหมด</button>
+            </div>
+        </section>
+
+        <section id="view-results" class="view-section">
+            <h2 style="text-align: center; margin-bottom: 2rem;">📊 สรุปผลคะแนนโหวตจากทุกอุปกรณ์เรียลไทม์</h2>
+            <div id="results-container"></div>
+        </section>
+
+        <section id="view-admin" class="view-section">
+            <div id="admin-login-box" class="admin-login">
+                <h3>เข้าสู่ระบบแอดมิน</h3>
+                <input type="password" id="admin-password" class="admin-input" placeholder="กรอกรหัสผ่านแอดมิน...">
+                <button class="vote-btn" style="background-color: var(--primary-color); color: white; cursor:pointer;" onclick="loginAdmin()">เข้าสู่ระบบ</button>
+            </div>
+
+            <div id="admin-panel" class="admin-panel-content">
+                <h2>⚙️ แผงควบคุมสำหรับผู้ดูแลระบบ (คลาวด์)</h2><br>
+                <div class="admin-box-style">
+                    <h3 style="color: var(--secondary-color);">➕ เพิ่มผู้เข้าประกวดรายใหม่</h3>
+                    <div class="admin-grid-inputs">
+                        <select id="add-cat" class="admin-input" style="height: 42px;">
+                            <option value="Girl">Girl</option>
+                            <option value="Boy">Boy</option>
+                            <option value="Star">Star</option>
+                        </select>
+                        <input type="text" id="add-num" class="admin-input" placeholder="เบอร์ผู้สมัคร (เช่น G04)">
+                        <input type="text" id="add-name" class="admin-input" placeholder="ชื่อ-นามสกุล">
+                        <input type="text" id="add-img" class="admin-input" placeholder="ลิงก์ URL รูปภาพ">
+                    </div>
+                    <button class="btn-action btn-save" style="margin-top: 15px; width: 100%; padding: 0.75rem;" onclick="addCandidate()">➕ บันทึกเพิ่มผู้สมัคร</button>
+                </div>
+                <div id="admin-tables-container"></div>
+                <div class="admin-box-style" style="border-top: 4px solid var(--danger-color); margin-top: 3rem;">
+                    <h3 style="color: var(--danger-color);">⚠️ โซนอันตราย</h3>
+                    <button class="btn-action btn-danger" onclick="resetSystem()">ล้างประวัติการโหวตทั้งหมดเพื่อเริ่มนับ 0 ใหม่</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // =========================================================
+        // ⚠️ สำคัญมาก: นำข้อมูล Firebase Config ของคุณมาวางทับตรงนี้
+        // =========================================================
+      const firebaseConfig = {
+  apiKey: "AIzaSyDEwQmbZLaoox6FIV6Mu0YuUjM7qC_A6z0",
+  authDomain: "ktech-idol-2026.firebaseapp.com",
+  databaseURL: "https://ktech-idol-2026-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ktech-idol-2026",
+  storageBucket: "ktech-idol-2026.firebasestorage.app",
+  messagingSenderId: "854552129687",
+  appId: "1:854552129687:web:86c358c7daf2f5ef8e79d2",
+  measurementId: "G-TEW3QWEMHL"
+};
+        // =========================================================
+
+        // เริ่มต้นการใช้งาน Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let candidates = [];
+        let voteRecords = {}; // เก็บโครงสร้าง { รหัสคนโหวต: { Girl: id, Boy: id, Star: id } }
+        let currentSelection = { Girl: null, Boy: null, Star: null };
+
+        // ข้อมูลตั้งต้นกรณีเปิดระบบครั้งแรกแล้วคลาวด์ยังว่างเปล่า
+        const defaultCandidates = [
+            { id: 1, number: "G01", name: "นับดาว ศรีสุข", category: "Girl", img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400" },
+            { id: 2, number: "G02", name: "มินตรา พรหมวิหาร", category: "Girl", img: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400" },
+            { id: 3, number: "B01", name: "ภานุวัฒน์ วงศ์เทวา", category: "Boy", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400" },
+            { id: 4, number: "S01", name: "ชลลดา เดชาเดช", category: "Star", img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400" }
+        ];
+
+        // ซิงค์ข้อมูลจากคลาวด์แบบเรียลไทม์ (เมื่อใดที่มีคนโหวตหรือแก้ข้อมูล ทุกเครื่องจะเปลี่ยนตามทันที)
+        db.ref().on('value', (snapshot) => {
+            const data = snapshot.val() || {};
+            
+            // ดึงข้อมูลผู้สมัคร (ถ้าคลาวด์ว่างให้ใช้ค่าตั้งต้นแล้วเซฟขึ้นคลาวด์)
+            if (!data.candidates) {
+                candidates = defaultCandidates;
+                db.ref('candidates').set(defaultCandidates);
+            } else {
+                candidates = data.candidates;
+            }
+
+            // ดึงประวัติการโหวต
+            voteRecords = data.votes || {};
+
+            // เรนเดอร์หน้าจอใหม่เมื่อข้อมูลเปลี่ยน
+            renderVotingPage();
+            renderResultsPage();
+            if(document.getElementById('admin-panel').style.display === 'block') {
+                renderAdminTables();
+            }
+        });
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            document.getElementById(`tab-${viewName}`).classList.add('active');
+        }
+
+        // --- RENDER VOTE ---
+        function renderVotingPage() {
+            const container = document.getElementById('vote-container');
+            container.innerHTML = '';
+            const categories = ['Girl', 'Boy', 'Star'];
+            
+            categories.forEach(cat => {
+                const catHeader = document.createElement('div');
+                catHeader.className = 'category-title';
+                catHeader.innerText = `หมวดหมู่: ${cat.toUpperCase()}`;
+                container.appendChild(catHeader);
+
+                const grid = document.createElement('div');
+                grid.className = 'candidate-grid';
+
+                const catCandidates = candidates.filter(c => c && c.category === cat);
+                catCandidates.forEach(cand => {
+                    const isSelected = currentSelection[cat] === cand.id;
+                    const card = document.createElement('div');
+                    card.className = `card ${isSelected ? 'selected' : ''}`;
+                    card.onclick = () => { currentSelection[cat] = cand.id; renderVotingPage(); };
+
+                    card.innerHTML = `
+                        <div class="candidate-img-container">
+                            <img src="${cand.img}" class="candidate-img" onerror="this.src='https://placehold.co/400?text=No+Image'">
+                        </div>
+                        <div class="candidate-info">
+                            <div>
+                                <div class="candidate-number">เบอร์ ${cand.number}</div>
+                                <div class="candidate-name">${cand.name}</div>
+                            </div>
+                            <button class="vote-btn">${isSelected ? 'เลือกอยู่' : 'เลือกคนนี้'}</button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+                container.appendChild(grid);
+            });
+        }
+
+        function submitVotes() {
+            if(!currentSelection.Girl || !currentSelection.Boy || !currentSelection.Star) {
+                alert("❌ โปรดเลือกผู้ประกวดให้ครบทั้ง 3 หมวดหมู่ก่อนส่งคะแนน");
+                return;
+            }
+
+            const codeInput = document.getElementById('voter-code-input').value.trim();
+            if(!codeInput) {
+                alert("❌ โปรดกรอกรหัสประจำตัวผู้ลงคะแนนเสียง");
+                return;
+            }
+
+            // ตรวจสอบกับคลาวด์ว่ารหัสนี้โหวตไปหรือยัง
+            if(voteRecords[codeInput]) {
+                alert("❌ รหัสประจำตัวนี้ใช้ลงคะแนนไปแล้ว ไม่สามารถโหวตซ้ำได้!");
+                return;
+            }
+
+            // บันทึกการโหวตลง Firebase แยกเป็นรายคีย์ ปลอดภัยเมื่อส่งพร้อมกัน
+            db.ref('votes/' + codeInput).set({
+                Girl: currentSelection.Girl,
+                Boy: currentSelection.Boy,
+                Star: currentSelection.Star,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            }).then(() => {
+                alert("🎉 บันทึกคะแนนของคุณสำเร็จแล้ว ขอบคุณค่ะ!");
+                currentSelection = { Girl: null, Boy: null, Star: null };
+                document.getElementById('voter-code-input').value = '';
+                switchView('results');
+            }).catch(err => alert("เกิดข้อผิดพลาดในการส่งข้อมูล: " + err));
+        }
+
+        // --- RENDER REALTIME RESULTS ---
+        function renderResultsPage() {
+            const container = document.getElementById('results-container');
+            container.innerHTML = '';
+            const categories = ['Girl', 'Boy', 'Star'];
+
+            // ประมวลผลคะแนนดิบจากประวัติโหวตทั้งหมดบนคลาวด์
+            let scoreBoard = {};
+            candidates.forEach(c => { if(c) scoreBoard[c.id] = 0; });
+            
+            let totalVotesCat = { Girl: 0, Boy: 0, Star: 0 };
+            
+            Object.values(voteRecords).forEach(rec => {
+                if(rec.Girl && scoreBoard[rec.Girl] !== undefined) { scoreBoard[rec.Girl]++; totalVotesCat.Girl++; }
+                if(rec.Boy && scoreBoard[rec.Boy] !== undefined) { scoreBoard[rec.Boy]++; totalVotesCat.Boy++; }
+                if(rec.Star && scoreBoard[rec.Star] !== undefined) { scoreBoard[rec.Star]++; totalVotesCat.Star++; }
+            });
+
+            categories.forEach(cat => {
+                const catBox = document.createElement('div');
+                catBox.className = 'result-box';
+                catBox.innerHTML = `<h3>📌 ผลคะแนนหมวดหมู่ - ${cat.toUpperCase()} (โหวตแล้วทั้งหมด ${totalVotesCat[cat]} คน)</h3><br>`;
+
+                const catCandidates = candidates.filter(c => c && c.category === cat);
+                
+                // เรียงลำดับตามคะแนนจริงบนคลาวด์
+                catCandidates.sort((a,b) => (scoreBoard[b.id] || 0) - (scoreBoard[a.id] || 0)).forEach(cand => {
+                    const currentVotes = scoreBoard[cand.id] || 0;
+                    const percentage = totalVotesCat[cat] > 0 ? ((currentVotes / totalVotesCat[cat]) * 100).toFixed(1) : 0;
+                    
+                    const row = document.createElement('div');
+                    row.className = 'result-row';
+                    row.innerHTML = `
+                        <div class="result-meta">
+                            <span>เบอร์ ${cand.number} : ${cand.name}</span>
+                            <span>${currentVotes} คะแนน (${percentage}%)</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: ${percentage}%"></div>
+                        </div>
+                    `;
+                    catBox.appendChild(row);
+                });
+                container.appendChild(catBox);
+            });
+        }
+
+        // --- ADMIN FUNCTIONS ---
+        function loginAdmin() {
+            if(document.getElementById('admin-password').value === "admin1234") {
+                document.getElementById('admin-login-box').style.display = 'none';
+                document.getElementById('admin-panel').style.display = 'block';
+                renderAdminTables();
+            } else { alert("❌ รหัสผ่านแอดมินไม่ถูกต้อง!"); }
+        }
+
+        function addCandidate() {
+            const cat = document.getElementById('add-cat').value;
+            const num = document.getElementById('add-num').value.trim();
+            const name = document.getElementById('add-name').value.trim();
+            const img = document.getElementById('add-img').value.trim() || 'https://placehold.co/400?text=No+Image';
+
+            if(!num || !name) { alert("❌ โปรดกรอกเบอร์และชื่อให้ครบถ้วน"); return; }
+
+            const cleanCandidates = candidates.filter(c => c !== null);
+            const newId = cleanCandidates.length > 0 ? Math.max(...cleanCandidates.map(c => c.id)) + 1 : 1;
+            
+            candidates.push({ id: newId, number: num, name: name, category: cat, img: img });
+            
+            db.ref('candidates').set(candidates).then(() => {
+                alert("✨ เพิ่มผู้สมัครสำเร็จและอัปเดตขึ้นคลาวด์แล้ว!");
+                document.getElementById('add-num').value = '';
+                document.getElementById('add-name').value = '';
+                document.getElementById('add-img').value = '';
+            });
+        }
+
+        function renderAdminTables() {
+            const container = document.getElementById('admin-tables-container');
+            container.innerHTML = '';
+            const categories = ['Girl', 'Boy', 'Star'];
+
+            categories.forEach(cat => {
+                const title = document.createElement('h4');
+                title.style.margin = '1.5rem 0 0.5rem 0';
+                title.innerText = `รายชื่อหมวดหมู่ ${cat.toUpperCase()}`;
+                container.appendChild(title);
+
+                const table = document.createElement('table');
+                table.className = 'admin-table';
+                table.innerHTML = `
+                    <thead><tr><th style="width:15%">เบอร์</th><th style="width:30%">ชื่อ-นามสกุล</th><th style="width:35%">URL รูปภาพ</th><th style="width:20%">การจัดการ</th></tr></thead>
+                    <tbody id="admin-tbody-${cat}"></tbody>
+                `;
+                container.appendChild(table);
+
+                const tbody = document.getElementById(`admin-tbody-${cat}`);
+                const catCandidates = candidates.filter(c => c && c.category === cat);
+
+                catCandidates.forEach(cand => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><input type="text" id="edit-num-${cand.id}" value="${cand.number}"></td>
+                        <td><input type="text" id="edit-name-${cand.id}" value="${cand.name}"></td>
+                        <td><input type="text" id="edit-img-${cand.id}" value="${cand.img}"></td>
+                        <td>
+                            <button class="btn-action btn-save" style="padding: 0.3rem 0.5rem;" onclick="updateCandidate(${cand.id})">บันทึก</button>
+                            <button class="btn-action btn-danger" style="padding: 0.3rem 0.5rem;" onclick="deleteCandidate(${cand.id})">ลบ</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+        }
+
+        function updateCandidate(id) {
+            const num = document.getElementById(`edit-num-${id}`).value.trim();
+            const name = document.getElementById(`edit-name-${id}`).value.trim();
+            const img = document.getElementById(`edit-img-${id}`).value.trim();
+
+            const idx = candidates.findIndex(c => c && c.id === id);
+            if(idx !== -1) {
+                candidates[idx].number = num;
+                candidates[idx].name = name;
+                candidates[idx].img = img;
+                db.ref('candidates').set(candidates).then(() => alert("💾 บันทึกการแก้ไขลงคลาวด์แล้ว"));
+            }
+        }
+
+        function deleteCandidate(id) {
+            if(confirm("🗑️ ยืนยันที่จะลบผู้สมัครท่านนี้? คะแนนของคนนี้จะหายไปด้วย")) {
+                candidates = candidates.filter(c => c && c.id !== id);
+                db.ref('candidates').set(candidates);
+            }
+        }
+
+        function resetSystem() {
+            if(confirm("⚠️ ล้างประวัติโหวตทั้งหมด? คะแนนโหวตจะกลับเป็นศูนย์เพื่อเริ่มเลือกตั้งใหม่")) {
+                db.ref('votes').remove().then(() => alert("🔄 รีเซ็ตประวัติการลงคะแนนสำเร็จแล้ว!"));
+            }
+        }
+    </script>
+</body>
+</html>
