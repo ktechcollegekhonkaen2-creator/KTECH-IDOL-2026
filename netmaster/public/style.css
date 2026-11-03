@@ -1,0 +1,19 @@
+:root{--bg:#eef1ff;--card:#fff;--tx:#1b1f3a;--mut:#626888;--pri:#5b4bff;--ln:#d9ddf5;--ok:#1f9d55;--bad:#d64545}
+@media(prefers-color-scheme:dark){:root{--bg:#12142b;--card:#1d2042;--tx:#eef0ff;--mut:#a3a8d0;--pri:#8f84ff;--ln:#31356a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Noto Sans Thai","Sarabun",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}h1{font-size:1.9rem;margin:.2em 0;text-align:center}
+.sub{text-align:center;color:var(--mut)}.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:18px;margin:12px 0}
+button,input{font:inherit}button{background:var(--pri);color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:700;cursor:pointer}
+button.ghost{background:none;color:var(--pri);border:1px solid var(--pri)}button:disabled{opacity:.5}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{background:var(--bg);border:1px solid var(--ln);border-radius:20px;padding:4px 14px;font-weight:700}
+.qno{color:var(--mut);font-weight:700;text-align:center}.q{font-size:1.35rem;font-weight:800;text-align:center;margin:8px 0 14px}
+.bar{height:10px;background:var(--ln);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pri)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}@media(max-width:520px){.opts{grid-template-columns:1fr}}
+.opt{color:#fff;text-align:left;padding:16px;font-size:1.05rem;min-height:64px;border-radius:12px}
+.o0{background:#d64545}.o1{background:#2f6fe0}.o2{background:#c98a00}.o3{background:#1f9d55}
+.dim{opacity:.35}.right{outline:4px solid var(--ok)}.lb{width:100%;border-collapse:collapse}.lb td{padding:8px;border-bottom:1px solid var(--ln)}
+.lb td:last-child{text-align:right;font-weight:800}.big{font-size:2.4rem;font-weight:800;text-align:center}
+.tm{text-align:center;font-size:2rem;font-weight:800}.ok{color:var(--ok)}.bad{color:var(--bad)}.code{font-size:3rem;font-weight:800;text-align:center;letter-spacing:.2em}
+.qr{display:block;margin:10px auto;border-radius:12px;background:#fff}

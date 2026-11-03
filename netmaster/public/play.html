@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NET MASTER CHALLENGE</title><link rel="stylesheet" href="style.css"></head>
+<body><main id="app"></main>
+<script src="/socket.io/socket.io.js"></script><script src="common.js"></script>
+<script>
+const s=io();let name='',answered=false;
+const roomQ=new URLSearchParams(location.search).get('room')||'';
+function form(msg){app.innerHTML=`<h1>NET MASTER CHALLENGE</h1><div class="card">
+  <label>รหัสห้อง<input id="rc" inputmode="numeric" maxlength="4" value="${esc(roomQ)}"></label><br><br>
+  <label>ตั้งชื่อผู้เล่นของคุณ<input id="nm" maxlength="20" placeholder="ชื่อเล่น"></label>
+  ${msg?`<p class="bad">${esc(msg)}</p>`:''}<br><div class="row"><button id="jn">เข้าร่วม</button></div></div>`;
+  $('#jn').onclick=()=>s.emit('player:join',{code:$('#rc').value.trim(),name:$('#nm').value})}
+form();
+s.on('err',m=>form(m));
+s.on('joined',d=>{name=d.name;app.innerHTML=`<h1>พร้อมแล้ว ${esc(name)}!</h1><p class="sub">รอครูเริ่มเกม…</p>`});
+s.on('lobby',()=>{app.innerHTML=`<h1>รอบใหม่</h1><p class="sub">รอครูเริ่มเกม…</p>`});
+s.on('question',q=>{answered=false;startTimer(q.dur);
+  app.innerHTML=`<div class="qno">ข้อ ${q.n}/${q.total} ${q.t==='boss'?'★ BOSS +500':''}</div><div class="q">${esc(q.text)}</div>
+  <div class="tm" id="tm"></div><div class="bar"><i id="bar"></i></div>
+  <div class="opts" id="op">${q.opts.map(o=>`<button class="opt o${o.i}" data-i="${o.i}">${SH[o.i]} ${esc(o.t)}</button>`).join('')}</div>`;
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(answered)return;answered=true;s.emit('player:answer',{i:+b.dataset.i})})});
+s.on('ack',()=>{$('#op').innerHTML='<div class="card big">ส่งคำตอบแล้ว ✓<p class="sub">รอเฉลย…</p></div>'});
+s.on('reveal',r=>{endAt=0;app.innerHTML=`<div class="big ${r.ok?'ok':'bad'}">${r.ok?'ถูกต้อง! +'+r.pts:(r.answered?'ไม่ถูก':'ไม่ได้ตอบ')}</div>
+  <div class="card"><b>เฉลย:</b> ${esc(r.answer)}<br>${esc(r.e)}</div>
+  <div class="card"><div class="qno">คะแนนรวม</div><div class="big">${r.score}</div><div class="qno">อันดับ ${r.rank} จาก ${r.total}</div></div>`});
+s.on('end',r=>{app.innerHTML=`<h1>🏆 จบเกม</h1><div class="card"><div class="qno">${esc(name)} · ตอบถูก ${r.correct}/${r.total}</div><div class="big">${r.score}</div></div><div class="card">${lb(r.board)}</div>`});
+</script></body></html>

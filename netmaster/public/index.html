@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NET MASTER CHALLENGE - ครู</title><link rel="stylesheet" href="style.css"></head>
+<body><main id="app"><p class="sub">กำลังสร้างห้อง…</p></main>
+<script src="/socket.io/socket.io.js"></script><script src="common.js"></script>
+<script>
+const s=io();let room=null,names=[],cnt='';
+s.on('connect',()=>s.emit('host:create',{origin:location.origin}));
+s.on('created',d=>{room=d;lobby()});
+s.on('players',n=>{names=n;if($('#pl'))lobby()});
+s.on('lobby',lobby);
+s.on('count',c=>{if($('#cn'))$('#cn').textContent=`ตอบแล้ว ${c.n}/${c.t} คน`});
+function lobby(){
+  const local=/^(localhost|127\.)/.test(location.hostname);
+  app.innerHTML=`<h1>NET MASTER CHALLENGE</h1><p class="sub">รู้จริงเรื่องเครือข่าย พิชิตภารกิจ NET MASTER</p>
+  <div class="card"><div class="qno">สแกน QR หรือเปิด ${esc(location.host)}/play.html แล้วใส่รหัสห้อง</div>
+  <div class="code">${room.code}</div><img class="qr" src="${room.qr}" width="240" height="240" alt="QR">
+  ${local?'<p class="bad" style="text-align:center">⚠ คุณเปิดผ่าน localhost มือถือจะเข้าไม่ได้ ให้เปิดด้วยที่อยู่ IP ที่แสดงใน Terminal แทน</p>':''}</div>
+  <div class="card" id="pl"><div class="qno">ผู้เล่น ${names.length} คน</div><div class="chips">${names.map(n=>`<span class="chip">${esc(n)}</span>`).join('')}</div></div>
+  <div class="row"><button id="go" ${names.length?'':'disabled'}>เริ่มเกม</button></div>`;
+  $('#go').onclick=()=>s.emit('host:start');
+}
+s.on('question',q=>{startTimer(q.dur);
+  app.innerHTML=`<div class="qno">ข้อ ${q.n}/${q.total}</div><div class="q">${esc(q.text)}</div><div class="tm" id="tm"></div><div class="bar"><i id="bar"></i></div>
+  <div class="opts">${q.opts.map((o,k)=>`<div class="opt o${k}">${SH[k]} ${esc(o.t)}</div>`).join('')}</div>
+  <p class="sub" id="cn"></p><div class="row"><button id="sk" class="ghost">จบข้อนี้</button></div>`;
+  $('#sk').onclick=()=>s.emit('host:skip')});
+s.on('reveal',r=>{endAt=0;
+  app.innerHTML=`<div class="big ok">คำตอบ: ${esc(r.answer)}</div><div class="card">${esc(r.e)}</div><div class="card">${lb(r.board)}</div>
+  <div class="row"><button id="nx">ข้อถัดไป / ดูผลรวม</button></div>`;$('#nx').onclick=()=>s.emit('host:next')});
+s.on('end',r=>{app.innerHTML=`<h1>🏆 ประกาศผล</h1><div class="card">${lb(r.board)}</div><div class="row"><button id="rs">เล่นใหม่ (ผู้เล่นชุดเดิม)</button></div>`;
+  $('#rs').onclick=()=>s.emit('host:reset')});
+</script></body></html>
